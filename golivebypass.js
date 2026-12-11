@@ -1,5 +1,5 @@
 // @description GoLiveBypass Fácil para Phoenix. Escolha a região da transmissão e confira o país de saída HTTPS.
-// @version 1.1.0
+// @version 1.2.0
 // @author GoLiveBypass Fácil (adaptação local)
 // @platform windows
 // @min-sunbird 0.8.1
@@ -69,6 +69,16 @@ async function consultarSaida() {
 }
 
 phoenix.settings.define({
+    proton: {
+        type: "button",
+        title: "Configurar ou recuperar acesso à Proton",
+        description: "Entrar na Proton pelo navegador e renovar o perfil do Phoenix.",
+        onPress() {
+            phoenix.ui.openPage({ title: "Recuperar acesso à Proton", sections: [
+                { type: "text", text: "Abra Configurar Proton.cmd na pasta do pacote GoLiveBypass-Sunbird. O assistente abre o site da Proton, importa seu arquivo WireGuard e aplica a rota ao Phoenix." }
+            ] });
+        }
+    },
     regiao: {
         type: "button",
         title: "Escolher região da transmissão",

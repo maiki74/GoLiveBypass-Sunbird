@@ -1,135 +1,88 @@
-param()
-
 $ErrorActionPreference = 'Stop'
-$ProgressPreference = 'SilentlyContinue'
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-
-$repo = 'maiki74/GoLiveBypass-Facil'
-$userAgent = 'GoLiveBypass-Sunbird-Installer'
-$sunbird = Join-Path $env:LOCALAPPDATA 'Sunbird\sunbird.exe'
-$phoenixDir = Join-Path $env:LOCALAPPDATA 'DiscordPhoenix\app'
-$pluginDir = Join-Path $env:LOCALAPPDATA 'DiscordPhoenix\sunbird\plugins'
-$pluginSource = Join-Path $PSScriptRoot 'golivebypass.js'
-$routeHelper = Join-Path $PSScriptRoot 'Start-GoLivePhoenix.ps1'
-$vpnDir = Join-Path $env:LOCALAPPDATA 'GoLiveBypass\plugin-vpn'
-$profile = Join-Path $vpnDir 'wiresock-discord.conf'
-$discordRoot = Join-Path $env:LOCALAPPDATA 'Discord'
-
-function Write-Step([string]$message) {
-    Write-Host "`n==> $message" -ForegroundColor Cyan
-}
-
-function Get-LatestBaseInstaller {
-    $headers = @{ 'User-Agent' = $userAgent; 'Accept' = 'application/vnd.github+json' }
-    $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/latest" -Headers $headers
-    $name = "GoLiveBypass-Facil-$($release.tag_name).zip"
-    $assets = @($release.assets | Where-Object { $_.name -eq $name })
-    if ($assets.Count -ne 1 -or $assets[0].digest -notmatch '^sha256:[a-f0-9]{64}$') {
-        throw "A release $($release.tag_name) nao tem o ZIP com SHA-256 publicado."
-    }
-
-    $tempRoot = (Get-Item -LiteralPath ([IO.Path]::GetTempPath())).FullName.TrimEnd('\')
-    $tempDir = Join-Path $tempRoot ('GoLivePhoenix-' + [guid]::NewGuid().ToString('N'))
-    New-Item -ItemType Directory -Path $tempDir | Out-Null
-    $zip = Join-Path $tempDir $name
-    try {
-        Write-Step "Baixando GoLiveBypass Facil $($release.tag_name)"
-        Invoke-WebRequest -Uri $assets[0].browser_download_url -Headers @{ 'User-Agent' = $userAgent } -OutFile $zip -UseBasicParsing
-        $actual = (Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-        $expected = $assets[0].digest.Substring(7).ToLowerInvariant()
-        if ($actual -ne $expected) { throw 'SHA-256 do GoLiveBypass Facil nao confere.' }
-
-        $extract = Join-Path $tempDir 'package'
-        Expand-Archive -LiteralPath $zip -DestinationPath $extract
-        $base = Join-Path $extract 'GoLiveBypass-Facil'
-        if (-not (Test-Path -LiteralPath (Join-Path $base 'scripts\install.ps1'))) { $base = $extract }
-        $installer = Join-Path $base 'scripts\install.ps1'
-        $patcher = Join-Path $base 'scripts\patch.mjs'
-        if (-not (Test-Path -LiteralPath $installer) -or -not (Test-Path -LiteralPath $patcher)) {
-            throw 'O ZIP baixado nao contem os arquivos esperados do instalador.'
-        }
-        return @{ Temp = $tempDir; Installer = $installer }
-    } catch {
-        if (Test-Path -LiteralPath $tempDir) { Remove-Item -LiteralPath $tempDir -Recurse -Force }
-        throw
-    }
-}
-
-if (-not (Test-Path -LiteralPath $sunbird -PathType Leaf)) { throw 'Sunbird nao encontrado em %LOCALAPPDATA%\Sunbird. Instale Sunbird primeiro.' }
-if (-not (Test-Path -LiteralPath (Join-Path $phoenixDir 'Discord.exe') -PathType Leaf)) { throw 'Discord Phoenix nao encontrado. Abra o Phoenix pelo Sunbird uma vez e tente novamente.' }
-if (-not (Test-Path -LiteralPath $pluginSource -PathType Leaf)) { throw 'golivebypass.js precisa estar na mesma pasta do instalador.' }
-if (-not (Test-Path -LiteralPath $routeHelper -PathType Leaf)) { throw 'Start-GoLivePhoenix.ps1 precisa estar na mesma pasta do instalador.' }
-
-$service = Get-CimInstance Win32_Service -Filter "Name='wiresock-client-service'" -ErrorAction SilentlyContinue
-$serviceReady = $false
-if ($service -and (Test-Path -LiteralPath $profile -PathType Leaf)) {
-    $serviceReady = $true
-}
-
-$tempPackage = $null
+$phoenix = Join-Path $env:LOCALAPPDATA 'DiscordPhoenix\app'
+$plugins = Join-Path $env:LOCALAPPDATA 'DiscordPhoenix\sunbird\plugins'
+if (!(Test-Path "$phoenix\Discord.exe") -or !(Test-Path "$env:LOCALAPPDATA\Sunbird\sunbird.exe")) { throw 'Instale Phoenix e Sunbird primeiro.' }
+New-Item -ItemType Directory -Path $plugins -Force | Out-Null
+Copy-Item -LiteralPath "$PSScriptRoot\golivebypass.js" -Destination $plugins -Force
+Start-Process 'https://account.protonvpn.com/downloads'
+Write-Host 'Entre na Proton no navegador. Em Downloads > WireGuard configuration, escolha Windows e baixe o arquivo .conf.'
+[void](Read-Host 'Depois do download, pressione Enter')
+Add-Type -AssemblyName System.Windows.Forms
+$dialog = New-Object Windows.Forms.OpenFileDialog
+$dialog.Filter = 'Perfil WireGuard (*.conf)|*.conf'
 try {
-    if (-not $serviceReady) {
-        $discordExe = Join-Path $discordRoot 'Update.exe'
-        if (-not (Test-Path -LiteralPath $discordExe -PathType Leaf)) {
-            Write-Step 'Instalando Discord Stable, usado pelo assistente Proton do GoLiveBypass'
-            $download = Join-Path $env:TEMP ('DiscordSetup-' + [guid]::NewGuid().ToString('N') + '.exe')
-            try {
-                Invoke-WebRequest -Uri 'https://discord.com/api/download?platform=win' -OutFile $download -UseBasicParsing
-                $signature = Get-AuthenticodeSignature -LiteralPath $download
-                if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'Discord') {
-                    throw 'O instalador baixado nao passou na verificacao de assinatura da Discord.'
-                }
-                Start-Process -FilePath $download -Wait
-            } finally {
-                if (Test-Path -LiteralPath $download) { Remove-Item -LiteralPath $download -Force }
-            }
-            $until = (Get-Date).AddMinutes(5)
-            while (-not (Test-Path -LiteralPath $discordExe -PathType Leaf) -and (Get-Date) -lt $until) { Start-Sleep -Seconds 2 }
-            if (-not (Test-Path -LiteralPath $discordExe -PathType Leaf)) { throw 'O instalador do Discord terminou sem instalar Discord Stable.' }
-        }
-
-        $tempPackage = Get-LatestBaseInstaller
-        Write-Step 'Instalando o backend GoLiveBypass, que baixa WireSock ao ser ativado'
-        $powershell = Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe'
-        $installArgs = '-NoProfile -ExecutionPolicy Bypass -File "{0}" -Clients Discord' -f $tempPackage.Installer
-        $proc = Start-Process -FilePath $powershell -ArgumentList $installArgs -Wait -PassThru
-        if ($proc.ExitCode -ne 0) { throw "O instalador GoLiveBypass terminou com codigo $($proc.ExitCode)." }
-
-        Write-Host 'No Discord Stable, conclua o assistente GoLiveBypass e autentique sua conta Proton uma vez.' -ForegroundColor Yellow
-        [void](Read-Host 'Quando o perfil VPN estiver ativo no GoLiveBypass, pressione Enter')
-        $service = Get-CimInstance Win32_Service -Filter "Name='wiresock-client-service'" -ErrorAction SilentlyContinue
-        if (-not $service -or -not (Test-Path -LiteralPath $profile -PathType Leaf)) {
-            throw 'O perfil WireSock ainda nao apareceu. Ative a VPN no assistente GoLiveBypass e rode este instalador novamente.'
-        }
+    if ($dialog.ShowDialog() -ne 'OK') { return }
+    $lines = [IO.File]::ReadAllLines($dialog.FileName)
+} finally { $dialog.Dispose() }
+$section = ''
+$fields = @{Interface=[ordered]@{};Peer=[ordered]@{}}
+$keys = @{Interface=@('Address','PrivateKey','MTU');Peer=@('PublicKey','PresharedKey','Endpoint','AllowedIPs','PersistentKeepalive')}
+$seen = @{}
+foreach ($line in $lines) {
+    $s=$line.Trim()
+    if (!$s -or $s.StartsWith('#')) { continue }
+    if ($s -match '^\[(Interface|Peer)\]$') {
+        $section=$Matches[1]
+        if ($seen[$section]) { throw 'Escolha um perfil Proton com um unico servidor.' }
+        $seen[$section]=$true
+        continue
     }
-
-    Write-Step 'Instalando o plugin Sunbird'
-    New-Item -ItemType Directory -Path $pluginDir -Force | Out-Null
-    $pluginTarget = Join-Path $pluginDir 'golivebypass.js'
-    $stage = Join-Path $pluginDir ([guid]::NewGuid().ToString('N') + '.tmp')
-    try {
-        Copy-Item -LiteralPath $pluginSource -Destination $stage -Force
-        if (Test-Path -LiteralPath $pluginTarget -PathType Leaf) {
-            $oldHash = (Get-FileHash -LiteralPath $pluginTarget -Algorithm SHA256).Hash
-            $newHash = (Get-FileHash -LiteralPath $stage -Algorithm SHA256).Hash
-            if ($oldHash -ne $newHash) {
-                Copy-Item -LiteralPath $pluginTarget -Destination ($pluginTarget + '.bak') -Force
-                Move-Item -LiteralPath $stage -Destination $pluginTarget -Force
-            }
-        } else {
-            Move-Item -LiteralPath $stage -Destination $pluginTarget
-        }
-    } finally {
-        if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Force }
-    }
-
-    Write-Step 'Aplicando a rota Phoenix no WireSock'
-    & $routeHelper -ApplyOnly
-
-    Write-Host "`nConcluido. Abra o Sunbird e habilite GoLiveBypass em Configuracoes > Sunbird > Plugins." -ForegroundColor Green
-    Write-Host "Plugin instalado em: $pluginTarget"
-} finally {
-    if ($tempPackage -and (Test-Path -LiteralPath $tempPackage.Temp)) {
-        Remove-Item -LiteralPath $tempPackage.Temp -Recurse -Force
-    }
+    if (!$section -or $s -notmatch '^([a-z]+)\s*=\s*(.+)$') { throw 'Perfil WireGuard invalido.' }
+    $key=$Matches[1]
+    $value=$Matches[2].Trim()
+    if ($keys[$section] -notcontains $key) { continue }
+    if ($value -notmatch '^[a-z0-9+/=.:, \[\]-]+$') { throw 'Valor invalido no perfil.' }
+    $fields[$section][$key]=$value
 }
+foreach ($key in 'PrivateKey','Address') { if (!$fields.Interface[$key]) { throw "Campo ausente: $key" } }
+foreach ($key in 'PublicKey','Endpoint','AllowedIPs') { if (!$fields.Peer[$key]) { throw "Campo ausente: $key" } }
+$content=@(foreach ($name in 'Interface','Peer') {
+    "[$name]"
+    foreach ($key in $fields[$name].Keys) { "$key = $($fields[$name][$key])" }
+})
+if ($phoenix -match '[,;\r\n]') { throw 'Caminho do Phoenix incompativel com WireSock.' }
+$apps=@('Discord.exe','DiscordDevelopment.exe','discord_media.exe') | ForEach-Object { Join-Path $phoenix $_ }
+$legacyDir=Join-Path $env:LOCALAPPDATA 'GoLiveBypass\plugin-vpn'
+$legacy=Join-Path $legacyDir 'wiresock-discord.conf'
+$service=Get-CimInstance Win32_Service -Filter "Name='wiresock-client-service'"
+$sdk=Join-Path $env:ProgramW6432 'WireSock Secure Connect\sdk\wiresock-client.exe'
+$expected='"{0}" service -config "{1}" -log-level info -network-lock disabled' -f $sdk,$legacy
+if ($service -and $service.PathName -eq $expected -and (Test-Path $legacy)) {
+    Write-Host 'O perfil atual e compartilhado. A renovacao troca o servidor VPN para todos os aplicativos desse perfil.'
+    if ((Read-Host 'Aplicar agora? Digite SIM') -ne 'SIM') { return }
+    $match=[regex]::Match([IO.File]::ReadAllText($legacy),'(?im)^\s*#@ws:\s*AllowedApps\s*=\s*([^\r\n]+)')
+    if (!$match.Success) { throw 'Perfil existente sem filtro de aplicativos.' }
+    $apps=@($match.Groups[1].Value.Split(',') | ForEach-Object {$_.Trim()}) + $apps
+    $content += '#@ws:AllowedApps = ' + (($apps | Select-Object -Unique) -join ', ')
+    $tmp=Join-Path $legacyDir ([guid]::NewGuid().ToString()+'.tmp')
+    $bak=$tmp+'.bak'
+    $pending=Join-Path $legacyDir '.phoenix-reload-pending'
+    try {
+        [IO.File]::WriteAllLines($tmp,[string[]]$content,(New-Object Text.UTF8Encoding($false)))
+        [IO.File]::WriteAllText($pending,'reload')
+        [IO.File]::Replace($tmp,$legacy,$bak)
+        try { & "$PSScriptRoot\Start-GoLivePhoenix.ps1" -ApplyOnly }
+        catch { [IO.File]::Copy($bak,$legacy,$true); [IO.File]::WriteAllText($pending,'reload'); throw }
+    } finally { [IO.File]::Delete($tmp); [IO.File]::Delete($bak) }
+} else {
+    if ($service -and $service.State -eq 'Running') { throw 'Ja existe outro tunel WireSock ativo. Desconecte-o antes de continuar.' }
+    $root=Join-Path $env:ProgramW6432 'WireSock Secure Connect'
+    function Find-Client { Get-ChildItem -LiteralPath $root -Filter wiresock-connect-cli.exe -Recurse -File -ErrorAction SilentlyContinue | Select-Object -First 1 -ExpandProperty FullName }
+    $cli=Find-Client
+    if (!$cli) {
+        & winget.exe install --id NTKERNEL.WireSockVPNClient --exact --source winget --accept-source-agreements --accept-package-agreements
+        $cli=Find-Client
+        if (!$cli) { throw 'WireSock Secure Connect nao foi localizado apos a instalacao.' }
+    }
+    $content += '#@ws:AllowedApps = ' + ($apps -join ', ')
+    $name='Phoenix-'+[guid]::NewGuid().ToString('N').Substring(0,8)
+    $tmp=Join-Path $env:TEMP ($name+'.conf')
+    try {
+        [IO.File]::WriteAllLines($tmp,[string[]]$content,(New-Object Text.UTF8Encoding($false)))
+        & $cli import $tmp
+        if ($LASTEXITCODE) { throw 'O WireSock recusou a importacao.' }
+    } finally { [IO.File]::Delete($tmp) }
+    & $cli connect $name -network-lock disabled -exit
+    if ($LASTEXITCODE) { throw "Falha ao conectar. O perfil $name pode ser selecionado no WireSock." }
+}
+Write-Host 'Perfil aplicado. No Sunbird, abra Plugins > Reload All.'
