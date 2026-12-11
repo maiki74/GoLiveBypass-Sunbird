@@ -1,11 +1,13 @@
 # GoLiveBypass para Phoenix / Sunbird
 
-No Windows x64 com Phoenix e Sunbird instalados, [baixe o ZIP](https://github.com/maiki74/GoLiveBypass-Sunbird/archive/refs/heads/main.zip), extraia e abra **Configurar Proton.cmd**. Use esse mesmo arquivo para recuperar o acesso ou trocar de servidor.
+## Instalação com um agente
 
-O assistente abre a página oficial da Proton no navegador. Em **Downloads → WireGuard configuration**, escolha Windows, gere um perfil e baixe o arquivo .conf. Volte ao assistente e selecione esse arquivo. [Guia da Proton](https://protonvpn.com/support/wireguard-configurations)
+Abra [`PROMPT-INSTALACAO.md`](PROMPT-INSTALACAO.md), copie o prompt e peça a um agente com acesso a este PC para seguir o procedimento usando os arquivos deste repositório. O agente deve verificar primeiro se já existe um perfil Proton/WireSock válido e reutilizá-lo. Se o acesso Proton precisar ser renovado, você autentica no site oficial da Proton. Senha e códigos nunca vão para o chat.
 
-Em uma instalação nova, o assistente instala o WireSock pelo WinGet, importa um perfil para os executáveis do Phoenix e conecta. Se encontrar o perfil compartilhado de versões anteriores, oferece renová-lo mantendo os aplicativos existentes. A troca reinicia esse túnel e pode interromper uma chamada. A conta e o servidor desse perfil passam a valer para os aplicativos que o compartilham.
+## Instalação manual
 
-O plugin aparece em **Sunbird → Plugins → Reload All**. Em **Abrir painel GoLiveBypass**, clique em **Abrir Proton no navegador**. Para importar o arquivo baixado, abra **GoLive Phoenix - Importar perfil** no menu Iniciar. O instalador do pacote cria esse atalho. O comando /golive consulta o país de saída HTTPS. Uma transmissão real é necessária para confirmar a rota de mídia.
+No Windows x64 com Phoenix e Sunbird instalados, baixe o ZIP, extraia e abra **Configurar Proton.cmd**. O assistente instala o WireSock se necessário, abre a Proton no navegador e seleciona o arquivo de perfil WireGuard que você baixou. O seletor roda localmente. A troca de um perfil WireSock compartilhado reinicia o túnel e pode interromper conexões. [Guia de perfil WireGuard da Proton](https://protonvpn.com/support/wireguard-configurations)
+
+O plugin aparece em **Sunbird → Plugins → Reload All**. No painel GoLiveBypass, a região pode ser escolhida e o país de saída HTTPS consultado. O comando `/golive` também consulta HTTPS. A consulta não confirma a rota de mídia de uma transmissão.
 
 GPL-3.0. Créditos ao projeto GoLiveBypass de bezumiya.
