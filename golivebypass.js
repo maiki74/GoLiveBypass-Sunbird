@@ -1,5 +1,5 @@
 // @description GoLiveBypass Fácil para Phoenix. Escolha a região da transmissão e confira o país de saída HTTPS.
-// @version 1.2.0
+// @version 1.3.0
 // @author GoLiveBypass Fácil (adaptação local)
 // @platform windows
 // @min-sunbird 0.8.1
@@ -68,16 +68,38 @@ async function consultarSaida() {
     }
 }
 
+function abrirProton() {
+    const url = "https://account.protonvpn.com/downloads";
+    try {
+        phoenix.ui.openUrl(url);
+    } catch {
+        phoenix.ui.copy(url);
+        phoenix.ui.toast("O navegador não abriu. Link da Proton copiado.");
+    }
+}
+
+function abrirPainel() {
+    const painel = phoenix.ui.openPage({
+        title: "GoLiveBypass",
+        sections: [
+            { type: "text", title: "Conta Proton", text: "Entre na sua conta para criar ou renovar o perfil WireGuard." },
+            { type: "buttons", buttons: [{ label: "Abrir Proton no navegador", onPress: abrirProton }] },
+            { type: "text", title: "Perfil WireGuard", text: "Já baixou o .conf? No menu Iniciar do Windows, abra “GoLive Phoenix - Importar perfil”." },
+            { type: "text", title: "Transmissão", text: "Região preferida: " + (regiaoEscolhida() || "Automática") },
+            { type: "buttons", buttons: [
+                { label: "Escolher região", onPress() { painel.close(); escolherRegiao(); } },
+                { label: "Consultar país de saída", async onPress() { phoenix.ui.toast(await consultarSaida()); } }
+            ] }
+        ]
+    });
+}
+
 phoenix.settings.define({
     proton: {
         type: "button",
-        title: "Configurar ou recuperar acesso à Proton",
-        description: "Entrar na Proton pelo navegador e renovar o perfil do Phoenix.",
-        onPress() {
-            phoenix.ui.openPage({ title: "Recuperar acesso à Proton", sections: [
-                { type: "text", text: "Abra Configurar Proton.cmd na pasta do pacote GoLiveBypass-Sunbird. O assistente abre o site da Proton, importa seu arquivo WireGuard e aplica a rota ao Phoenix." }
-            ] });
-        }
+        title: "Abrir painel GoLiveBypass",
+        description: "Conta Proton, região da transmissão e país de saída.",
+        onPress: abrirPainel
     },
     regiao: {
         type: "button",

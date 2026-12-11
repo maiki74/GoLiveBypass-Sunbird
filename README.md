@@ -6,6 +6,6 @@ O assistente abre a página oficial da Proton no navegador. Em **Downloads → W
 
 Em uma instalação nova, o assistente instala o WireSock pelo WinGet, importa um perfil para os executáveis do Phoenix e conecta. Se encontrar o perfil compartilhado de versões anteriores, oferece renová-lo mantendo os aplicativos existentes. A troca reinicia esse túnel e pode interromper uma chamada. A conta e o servidor desse perfil passam a valer para os aplicativos que o compartilham.
 
-O plugin aparece em **Sunbird → Plugins → Reload All**. O botão de recuperação mostra como abrir o assistente. O comando /golive consulta o país de saída HTTPS. Uma transmissão real é necessária para confirmar a rota de mídia.
+O plugin aparece em **Sunbird → Plugins → Reload All**. Em **Abrir painel GoLiveBypass**, clique em **Abrir Proton no navegador**. Para importar o arquivo baixado, abra **GoLive Phoenix - Importar perfil** no menu Iniciar. O instalador do pacote cria esse atalho. O comando /golive consulta o país de saída HTTPS. Uma transmissão real é necessária para confirmar a rota de mídia.
 
 GPL-3.0. Créditos ao projeto GoLiveBypass de bezumiya.

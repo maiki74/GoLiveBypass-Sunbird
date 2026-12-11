@@ -1,12 +1,27 @@
+param([switch]$InstallOnly, [switch]$ImportOnly)
 $ErrorActionPreference = 'Stop'
 $phoenix = Join-Path $env:LOCALAPPDATA 'DiscordPhoenix\app'
 $plugins = Join-Path $env:LOCALAPPDATA 'DiscordPhoenix\sunbird\plugins'
 if (!(Test-Path "$phoenix\Discord.exe") -or !(Test-Path "$env:LOCALAPPDATA\Sunbird\sunbird.exe")) { throw 'Instale Phoenix e Sunbird primeiro.' }
 New-Item -ItemType Directory -Path $plugins -Force | Out-Null
 Copy-Item -LiteralPath "$PSScriptRoot\golivebypass.js" -Destination $plugins -Force
-Start-Process 'https://account.protonvpn.com/downloads'
-Write-Host 'Entre na Proton no navegador. Em Downloads > WireGuard configuration, escolha Windows e baixe o arquivo .conf.'
-[void](Read-Host 'Depois do download, pressione Enter')
+$installed = Join-Path $env:LOCALAPPDATA 'GoLiveBypass-Sunbird'
+if ($PSScriptRoot -ne $installed) {
+    New-Item -ItemType Directory -Path $installed -Force | Out-Null
+    foreach ($file in 'Install-GoLivePhoenix.ps1','Start-GoLivePhoenix.ps1','golivebypass.js') {
+        Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $installed -Force
+    }
+}
+$shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Programs')) 'GoLive Phoenix - Importar perfil.lnk'))
+$shortcut.TargetPath = "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe"
+$shortcut.Arguments = '-NoProfile -STA -ExecutionPolicy Bypass -File "{0}\Install-GoLivePhoenix.ps1" -ImportOnly' -f $installed
+$shortcut.Save()
+if ($InstallOnly) { return }
+if (!$ImportOnly) {
+    Start-Process 'https://account.protonvpn.com/downloads'
+    Write-Host 'Entre na Proton no navegador. Em Downloads > WireGuard configuration, escolha Windows e baixe o arquivo .conf.'
+    [void](Read-Host 'Depois do download, pressione Enter')
+}
 Add-Type -AssemblyName System.Windows.Forms
 $dialog = New-Object Windows.Forms.OpenFileDialog
 $dialog.Filter = 'Perfil WireGuard (*.conf)|*.conf'
