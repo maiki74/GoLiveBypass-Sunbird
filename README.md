@@ -18,4 +18,4 @@ Instale `doubleclick-voice.js` no Sunbird em **Configurações → Sunbird → P
 
 `https://raw.githubusercontent.com/maiki74/GoLiveBypass-Sunbird/main/doubleclick-voice.js`
 
-O primeiro clique no canal é bloqueado. Um segundo clique no mesmo canal em até 650 ms permite entrar ou trocar de canal. Sair de uma chamada continua com um clique. O plugin intercepta o evento de voz enviado pelo Phoenix, então também cobre atalhos e outras ações que tentem conectar sem a confirmação.
+O primeiro pacote de entrada é descartado. Um segundo clique no mesmo canal em até 650 ms permite entrar ou trocar de canal. Sair de uma chamada continua com um clique. Como Sunbird 0.8.1 intercepta o pacote depois da atualização otimista da interface, Phoenix ainda pode mostrar uma entrada provisória no primeiro clique. Eliminar também esse estado visual exige a API nativa `ui.on-voice-join`, que ainda não está incluída nessa versão do Sunbird.

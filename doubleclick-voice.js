@@ -1,5 +1,5 @@
 // @description Exige dois cliques rápidos para entrar ou trocar de canal de voz.
-// @version 1.0.0
+// @version 1.1.0
 // @author maiki74
 // @platform windows
 // @min-sunbird 0.8.1
@@ -10,11 +10,19 @@ let canalPendente = null;
 let primeiroCliqueEm = 0;
 
 phoenix.gateway.onSend(4, dados => {
-    if (!dados || typeof dados.channel_id !== "string") return;
+    if (!dados) return;
+    if (dados.channel_id === null) {
+        canalPendente = null;
+        primeiroCliqueEm = 0;
+        return;
+    }
+    if (typeof dados.channel_id !== "string") return;
 
     const agora = Date.now();
+    const tempoDesdePrimeiroClique = agora - primeiroCliqueEm;
     const cliqueConfirmado = dados.channel_id === canalPendente
-        && agora - primeiroCliqueEm <= intervaloDuploMs;
+        && tempoDesdePrimeiroClique >= 0
+        && tempoDesdePrimeiroClique <= intervaloDuploMs;
 
     if (cliqueConfirmado) {
         canalPendente = null;
@@ -24,7 +32,6 @@ phoenix.gateway.onSend(4, dados => {
 
     canalPendente = dados.channel_id;
     primeiroCliqueEm = agora;
-    // Discord updates its local voice UI optimistically before the gateway frame is sent.
-    // Send a leave state instead of dropping the frame so that optimistic join is rolled back.
-    return { ...dados, channel_id: null };
+    // Drop the join frame; channel_id:null would send a real leave request.
+    return false;
 });
