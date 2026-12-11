@@ -1,36 +1,41 @@
-# GoLiveBypass para Phoenix / Sunbird
+# GoLiveBypass para Discord Phoenix / Sunbird
 
-Adaptação local do GoLiveBypass para Discord Phoenix com Sunbird 0.8.1 ou mais recente. O plugin permite escolher a região da próxima transmissão e consultar o país de saída da conexão HTTPS do Phoenix.
+Instalador para Windows que prepara o backend GoLiveBypass, instala o plugin Sunbird deste repositório e acrescenta o Phoenix à rota WireSock. A pessoa não precisa baixar WireSock nem GoLiveBypass Fácil manualmente.
 
-## Instalar
+## Requisitos
 
-1. No Sunbird, abra **Configurações → Plugins**.
-2. Clique em **+ URL** e cole `https://raw.githubusercontent.com/maiki74/GoLiveBypass-Sunbird/main/golivebypass.js`.
-3. Confirme a permissão **hooks** solicitada para interceptar o evento de início de transmissão.
-4. Reinicie o Phoenix para carregar um arquivo recém instalado.
+- Discord Phoenix instalado e aberto pelo Sunbird ao menos uma vez.
+- Windows 10/11 x64 e conexão à internet.
+- Conta ProtonVPN para configurar a VPN na primeira ativação. A senha e a sessão ficam no PC do usuário; nunca são incluídas no repositório.
 
-O comando `/golive` consulta o país de saída HTTPS. A página do plugin também tem **Escolher região da transmissão** e **Verificar país de saída**.
+## Instalação
 
-## Rota WireSock
+1. Baixe **Code → Download ZIP** deste repositório e extraia a pasta.
+2. Abra o PowerShell nessa pasta e rode:
 
-`Start-GoLivePhoenix.ps1` acrescenta os executáveis do Phoenix à lista de aplicativos do perfil WireSock criado pelo instalador GoLiveBypass Fácil. Ele verifica se o serviço aponta para o perfil esperado, pede elevação apenas para iniciar/reiniciar o serviço e oferece `-ApplyOnly` para aplicar a configuração sem abrir o Phoenix.
+   ```powershell
+   powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Install-GoLivePhoenix.ps1
+   ```
 
-Para aplicar manualmente no Windows PowerShell:
+3. Se Discord Stable não estiver instalado, o instalador baixa o instalador oficial e verifica a assinatura antes de executá-lo. Discord Stable serve de host para a configuração Proton do GoLiveBypass Fácil.
+4. O instalador baixa a versão publicada mais recente do GoLiveBypass Fácil, confere o SHA-256 do ZIP e instala o backend no Discord Stable. Na primeira configuração, abra as configurações do GoLiveBypass no Discord e conclua o login Proton; depois volte ao PowerShell e pressione Enter.
+5. O script instala `golivebypass.js` na pasta do Sunbird e adiciona os executáveis do Phoenix ao filtro do WireSock.
+6. No Sunbird, abra **Configurações → Sunbird → Plugins** e habilite **GoLiveBypass**. Reinicie o Phoenix se o plugin ainda não aparecer.
 
-```powershell
-.\Start-GoLivePhoenix.ps1
-```
+Nas próximas execuções, o script reutiliza o perfil WireSock já instalado e aplica a rota ao Phoenix sem refazer o login Proton.
 
-Use `-ApplyOnly` quando quiser atualizar a lista sem abrir o Phoenix:
+## O que o plugin Sunbird faz
 
-```powershell
-.\Start-GoLivePhoenix.ps1 -ApplyOnly
-```
+- Permite escolher a região preferida para a próxima transmissão; **Automática** continua sendo o padrão.
+- Consulta a Cloudflare para mostrar o país de saída HTTPS do Phoenix.
+- O backend GoLiveBypass/WireSock roteia os processos do Phoenix pelo perfil VPN. A consulta HTTPS não mede diretamente a rota UDP da transmissão.
 
-O perfil WireSock e os dados de login da ProtonVPN precisam existir pelo GoLiveBypass Fácil. O script não configura nem armazena credenciais da VPN.
+O plugin pode ser instalado manualmente pelo link HTTPS em **Plugins → + URL**:
 
-## Limites conhecidos
+`https://raw.githubusercontent.com/maiki74/GoLiveBypass-Sunbird/main/golivebypass.js`
 
-O plugin define `preferred_region` no evento `STREAM_CREATE` e preserva a escolha automática como padrão. Ele não remove limitações da conta impostas pelo Discord. A consulta à Cloudflare verifica a saída HTTPS, não confirma a rota UDP da transmissão. Teste uma transmissão no Phoenix depois da instalação.
+## Remoção
 
-Licença: GPL-3.0. O GoLiveBypass original é de bezumiya e Equicord/Sunbird são projetos independentes.
+Desinstale o backend GoLiveBypass Fácil pelo instalador original. Apague `golivebypass.js` de `%LOCALAPPDATA%\DiscordPhoenix\sunbird\plugins` e reinicie o Sunbird. A remoção do backend pode também remover o WireSock que ele instalou.
+
+Licença: GPL-3.0.
