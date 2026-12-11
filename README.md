@@ -11,3 +11,11 @@ No Windows x64 com Phoenix e Sunbird instalados, baixe o ZIP, extraia e abra **C
 O plugin aparece em **Sunbird → Plugins → Reload All**. No painel GoLiveBypass, a região pode ser escolhida e o país de saída HTTPS consultado. O comando `/golive` também consulta HTTPS. A consulta não confirma a rota de mídia de uma transmissão.
 
 GPL-3.0. Créditos ao projeto GoLiveBypass de bezumiya.
+
+## Plugin de dois cliques para voz
+
+Instale `doubleclick-voice.js` no Sunbird em **Configurações → Sunbird → Plugins → + URL**:
+
+`https://raw.githubusercontent.com/maiki74/GoLiveBypass-Sunbird/main/doubleclick-voice.js`
+
+O primeiro clique no canal é bloqueado. Um segundo clique no mesmo canal em até 650 ms permite entrar ou trocar de canal. Sair de uma chamada continua com um clique. O plugin intercepta o evento de voz enviado pelo Phoenix, então também cobre atalhos e outras ações que tentem conectar sem a confirmação.
